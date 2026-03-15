@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { collection, query, where, onSnapshot, addDoc, deleteDoc, doc, orderBy } from 'firebase/firestore';
+import { collection, query, where, onSnapshot, addDoc, deleteDoc, doc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { useAuth } from '../contexts/AuthContext';
 import { Plus, Trash2, Edit2 } from 'lucide-react';
@@ -24,15 +24,14 @@ export function Inventory() {
 
     const q = query(
       collection(db, 'products'),
-      where('userId', '==', user.uid),
-      orderBy('name', 'asc')
+      where('userId', '==', user.uid)
     );
 
     const unsubscribe = onSnapshot(q, (snapshot) => {
       const data = snapshot.docs.map(doc => ({
         id: doc.id,
         ...doc.data()
-      }));
+      })).sort((a: any, b: any) => a.name.localeCompare(b.name));
       setProducts(data);
       setLoading(false);
     });

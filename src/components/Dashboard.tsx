@@ -22,10 +22,6 @@ export function Dashboard() {
   useEffect(() => {
     if (!user) return;
 
-    // Get current month dates
-    const start = startOfMonth(new Date()).toISOString();
-    const end = endOfMonth(new Date()).toISOString();
-
     // Listen to transactions
     const qTransactions = query(
       collection(db, 'transactions'),
@@ -50,15 +46,19 @@ export function Dashboard() {
 
       snapshot.forEach((doc) => {
         const data = doc.data();
+        const dataDate = new Date(data.date);
         
         // Current month stats
-        if (data.date >= start && data.date <= end) {
+        const currentMonthStart = startOfMonth(new Date());
+        const currentMonthEnd = endOfMonth(new Date());
+        
+        if (dataDate >= currentMonthStart && dataDate <= currentMonthEnd) {
           if (data.type === 'income') income += data.amount;
           if (data.type === 'expense') expense += data.amount;
         }
 
         // Chart data
-        const monthKey = data.date.substring(0, 7);
+        const monthKey = format(dataDate, 'yyyy-MM');
         if (monthlyData[monthKey]) {
           if (data.type === 'income') monthlyData[monthKey].Receitas += data.amount;
           if (data.type === 'expense') monthlyData[monthKey].Despesas += data.amount;

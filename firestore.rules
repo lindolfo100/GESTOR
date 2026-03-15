@@ -46,7 +46,7 @@ service cloud.firestore {
     function isValidUser(data) {
       return hasOnlyAllowedFields(['name', 'email', 'createdAt']) &&
              data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
-             isValidEmail(data.email) &&
+             (data.email == '' || isValidEmail(data.email)) &&
              data.createdAt is string;
     }
     
@@ -77,8 +77,8 @@ service cloud.firestore {
       return hasOnlyAllowedFields(['userId', 'name', 'email', 'phone', 'type', 'createdAt']) &&
              data.userId is string && data.userId.size() > 0 && data.userId.size() < 50 &&
              data.name is string && data.name.size() > 0 && data.name.size() < 200 &&
-             (!(data.email is string) || data.email.size() == 0 || isValidEmail(data.email)) &&
-             (data.phone is string && data.phone.size() <= 50) &&
+             (!('email' in data) || data.email == '' || isValidEmail(data.email)) &&
+             (!('phone' in data) || (data.phone is string && data.phone.size() <= 50)) &&
              data.type in ['customer', 'supplier'] &&
              data.createdAt is string;
     }
