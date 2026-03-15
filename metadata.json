@@ -1,0 +1,5 @@
+{
+  "name": "GestorPro",
+  "description": "Um gerenciador completo de empresa com financeiro, estoque e contatos.",
+  "requestFramePermissions": []
+}

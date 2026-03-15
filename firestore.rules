@@ -1,0 +1,117 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.userId;
+    }
+    
+    function uidUnchanged() {
+      return !('userId' in request.resource.data) || request.resource.data.userId == request.auth.uid;
+    }
+    
+    function uidNotModified() {
+      return !('userId' in request.resource.data) || request.resource.data.userId == resource.data.userId;
+    }
+    
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+    
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+    
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+    
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+    function isValidUser(data) {
+      return hasOnlyAllowedFields(['name', 'email', 'createdAt']) &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             isValidEmail(data.email) &&
+             data.createdAt is string;
+    }
+    
+    function isValidTransaction(data) {
+      return hasOnlyAllowedFields(['userId', 'type', 'amount', 'description', 'category', 'date', 'createdAt']) &&
+             data.userId is string && data.userId.size() > 0 && data.userId.size() < 50 &&
+             data.type in ['income', 'expense'] &&
+             data.amount is number &&
+             data.description is string && data.description.size() > 0 && data.description.size() < 500 &&
+             data.category is string && data.category.size() > 0 && data.category.size() < 100 &&
+             data.date is string &&
+             data.createdAt is string;
+    }
+    
+    function isValidProduct(data) {
+      return hasOnlyAllowedFields(['userId', 'name', 'sku', 'price', 'cost', 'stock', 'category', 'createdAt']) &&
+             data.userId is string && data.userId.size() > 0 && data.userId.size() < 50 &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 200 &&
+             (data.sku is string && data.sku.size() <= 100) &&
+             data.price is number && data.price >= 0 &&
+             data.cost is number && data.cost >= 0 &&
+             data.stock is number &&
+             (data.category is string && data.category.size() <= 100) &&
+             data.createdAt is string;
+    }
+    
+    function isValidContact(data) {
+      return hasOnlyAllowedFields(['userId', 'name', 'email', 'phone', 'type', 'createdAt']) &&
+             data.userId is string && data.userId.size() > 0 && data.userId.size() < 50 &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 200 &&
+             (!(data.email is string) || data.email.size() == 0 || isValidEmail(data.email)) &&
+             (data.phone is string && data.phone.size() <= 50) &&
+             data.type in ['customer', 'supplier'] &&
+             data.createdAt is string;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUser(request.resource.data);
+      allow update: if isOwner(userId) && isValidUser(request.resource.data) && areImmutableFieldsUnchanged(['createdAt']);
+      allow delete: if isOwner(userId);
+    }
+    
+    match /transactions/{transactionId} {
+      allow read: if isDocOwner();
+      allow create: if isAuthenticated() && uidUnchanged() && isValidTransaction(request.resource.data);
+      allow update: if isDocOwner() && uidNotModified() && isValidTransaction(request.resource.data) && areImmutableFieldsUnchanged(['userId', 'createdAt']);
+      allow delete: if isDocOwner();
+    }
+    
+    match /products/{productId} {
+      allow read: if isDocOwner();
+      allow create: if isAuthenticated() && uidUnchanged() && isValidProduct(request.resource.data);
+      allow update: if isDocOwner() && uidNotModified() && isValidProduct(request.resource.data) && areImmutableFieldsUnchanged(['userId', 'createdAt']);
+      allow delete: if isDocOwner();
+    }
+    
+    match /contacts/{contactId} {
+      allow read: if isDocOwner();
+      allow create: if isAuthenticated() && uidUnchanged() && isValidContact(request.resource.data);
+      allow update: if isDocOwner() && uidNotModified() && isValidContact(request.resource.data) && areImmutableFieldsUnchanged(['userId', 'createdAt']);
+      allow delete: if isDocOwner();
+    }
+  }
+}
