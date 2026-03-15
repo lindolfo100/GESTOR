@@ -11,7 +11,6 @@ import { Finance } from './components/Finance';
 import { Inventory } from './components/Inventory';
 import { Contacts } from './components/Contacts';
 import { Sales } from './components/Sales';
-import { Settings } from './components/Settings';
 
 function MainApp() {
   const { user, loading, signIn } = useAuth();
@@ -55,7 +54,6 @@ function MainApp() {
       {activeTab === 'finance' && <Finance />}
       {activeTab === 'inventory' && <Inventory />}
       {activeTab === 'contacts' && <Contacts />}
-      {activeTab === 'settings' && <Settings />}
     </Layout>
   );
 }

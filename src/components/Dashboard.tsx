@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { collection, query, where, onSnapshot } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { useAuth } from '../contexts/AuthContext';
-import { TrendingUp, TrendingDown, Package, Users } from 'lucide-react';
+import { TrendingUp, TrendingDown, Package, Users, AlertTriangle } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { format, subMonths, startOfMonth, endOfMonth } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -17,6 +17,7 @@ export function Dashboard() {
     contactsCount: 0,
   });
   const [chartData, setChartData] = useState<any[]>([]);
+  const [lowStockProducts, setLowStockProducts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -75,10 +76,19 @@ export function Dashboard() {
       setChartData(Object.values(monthlyData));
     });
 
-    // Listen to products count
+    // Listen to products count and low stock
     const qProducts = query(collection(db, 'products'), where('userId', '==', user.uid));
     const unsubProducts = onSnapshot(qProducts, (snapshot) => {
       setStats(prev => ({ ...prev, productsCount: snapshot.size }));
+      
+      const lowStock: any[] = [];
+      snapshot.forEach(doc => {
+        const data = doc.data();
+        if (data.stock <= 5) {
+          lowStock.push({ id: doc.id, ...data });
+        }
+      });
+      setLowStockProducts(lowStock.sort((a, b) => a.stock - b.stock));
     });
 
     // Listen to contacts count
@@ -173,19 +183,49 @@ export function Dashboard() {
         </div>
       </div>
 
-      <div className="bg-white shadow rounded-lg p-6">
-        <h3 className="text-lg font-medium text-gray-900 mb-4">Fluxo de Caixa (Últimos 6 meses)</h3>
-        <div className="h-80">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={chartData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} />
-              <XAxis dataKey="name" />
-              <YAxis tickFormatter={(value) => `R$ ${value}`} />
-              <Tooltip formatter={(value: number) => formatCurrency(value)} />
-              <Bar dataKey="Receitas" fill="#22c55e" radius={[4, 4, 0, 0]} />
-              <Bar dataKey="Despesas" fill="#ef4444" radius={[4, 4, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="bg-white shadow rounded-lg p-6 lg:col-span-2">
+          <h3 className="text-lg font-medium text-gray-900 mb-4">Fluxo de Caixa (Últimos 6 meses)</h3>
+          <div className="h-80">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={chartData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                <XAxis dataKey="name" />
+                <YAxis tickFormatter={(value) => `R$ ${value}`} />
+                <Tooltip formatter={(value: number) => formatCurrency(value)} />
+                <Bar dataKey="Receitas" fill="#22c55e" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="Despesas" fill="#ef4444" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        <div className="bg-white shadow rounded-lg p-6">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-lg font-medium text-gray-900">Alertas de Estoque</h3>
+            <AlertTriangle className="h-5 w-5 text-amber-500" />
+          </div>
+          {lowStockProducts.length > 0 ? (
+            <ul className="divide-y divide-gray-200">
+              {lowStockProducts.map(product => (
+                <li key={product.id} className="py-3 flex justify-between items-center">
+                  <div>
+                    <p className="text-sm font-medium text-gray-900">{product.name}</p>
+                    <p className="text-xs text-gray-500">SKU: {product.sku || 'N/A'}</p>
+                  </div>
+                  <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                    product.stock === 0 ? 'bg-red-100 text-red-800' : 'bg-amber-100 text-amber-800'
+                  }`}>
+                    {product.stock} em estoque
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="text-center py-6 text-gray-500 text-sm">
+              Nenhum produto com estoque baixo.
+            </div>
+          )}
         </div>
       </div>
     </div>

@@ -58,43 +58,18 @@
     },
     "Sale": {
       "title": "Sale",
-      "description": "A sale record linking products and a customer",
+      "description": "A sale transaction",
       "type": "object",
       "properties": {
         "userId": { "type": "string" },
-        "contactId": { "type": "string" },
-        "contactName": { "type": "string" },
-        "items": { 
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "productId": { "type": "string" },
-              "name": { "type": "string" },
-              "quantity": { "type": "number" },
-              "price": { "type": "number" }
-            }
-          }
-        },
-        "total": { "type": "number" },
+        "customerId": { "type": "string" },
+        "customerName": { "type": "string" },
+        "items": { "type": "string" },
+        "totalAmount": { "type": "number" },
         "date": { "type": "string", "format": "date-time" },
         "createdAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["userId", "contactId", "items", "total", "date", "createdAt"]
-    },
-    "Settings": {
-      "title": "Settings",
-      "description": "Company settings and preferences",
-      "type": "object",
-      "properties": {
-        "userId": { "type": "string" },
-        "companyName": { "type": "string" },
-        "cnpj": { "type": "string" },
-        "financeCategories": { "type": "array", "items": { "type": "string" } },
-        "productCategories": { "type": "array", "items": { "type": "string" } },
-        "updatedAt": { "type": "string", "format": "date-time" }
-      },
-      "required": ["userId", "companyName"]
+      "required": ["userId", "customerId", "customerName", "items", "totalAmount", "date", "createdAt"]
     }
   },
   "firestore": {
@@ -117,10 +92,6 @@
     "/sales/{saleId}": {
       "schema": { "$ref": "#/entities/Sale" },
       "description": "Sales records"
-    },
-    "/settings/{settingId}": {
-      "schema": { "$ref": "#/entities/Settings" },
-      "description": "User company settings"
     }
   }
 }

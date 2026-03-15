@@ -56,7 +56,7 @@ service cloud.firestore {
              data.type in ['income', 'expense'] &&
              data.amount is number &&
              data.description is string && data.description.size() > 0 && data.description.size() < 500 &&
-             data.category is string && data.category.size() > 0 && data.category.size() < 100 &&
+             (data.category == '' || (data.category is string && data.category.size() <= 100)) &&
              data.date is string &&
              data.createdAt is string;
     }
@@ -80,6 +80,17 @@ service cloud.firestore {
              (!('email' in data) || data.email == '' || isValidEmail(data.email)) &&
              (!('phone' in data) || (data.phone is string && data.phone.size() <= 50)) &&
              data.type in ['customer', 'supplier'] &&
+             data.createdAt is string;
+    }
+
+    function isValidSale(data) {
+      return hasOnlyAllowedFields(['userId', 'customerId', 'customerName', 'items', 'totalAmount', 'date', 'createdAt']) &&
+             data.userId is string && data.userId.size() > 0 && data.userId.size() < 50 &&
+             data.customerId is string && data.customerId.size() > 0 && data.customerId.size() < 50 &&
+             data.customerName is string && data.customerName.size() > 0 && data.customerName.size() < 200 &&
+             data.items is string && data.items.size() > 0 && data.items.size() < 10000 &&
+             data.totalAmount is number && data.totalAmount >= 0 &&
+             data.date is string &&
              data.createdAt is string;
     }
 
@@ -111,6 +122,13 @@ service cloud.firestore {
       allow read: if isDocOwner();
       allow create: if isAuthenticated() && uidUnchanged() && isValidContact(request.resource.data);
       allow update: if isDocOwner() && uidNotModified() && isValidContact(request.resource.data) && areImmutableFieldsUnchanged(['userId', 'createdAt']);
+      allow delete: if isDocOwner();
+    }
+    
+    match /sales/{saleId} {
+      allow read: if isDocOwner();
+      allow create: if isAuthenticated() && uidUnchanged() && isValidSale(request.resource.data);
+      allow update: if isDocOwner() && uidNotModified() && isValidSale(request.resource.data) && areImmutableFieldsUnchanged(['userId', 'createdAt']);
       allow delete: if isDocOwner();
     }
   }

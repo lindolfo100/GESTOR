@@ -1,5 +1,5 @@
 import React from 'react';
-import { LayoutDashboard, Wallet, Package, Users, LogOut, Menu, ShoppingCart, Settings } from 'lucide-react';
+import { LayoutDashboard, Wallet, Package, Users, LogOut, Menu, ShoppingCart } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 
 interface LayoutProps {
@@ -10,8 +10,7 @@ interface LayoutProps {
 
 export function Layout({ children, activeTab, setActiveTab }: LayoutProps) {
   const { user, logout } = useAuth();
-  const [isMobileMenuOpen, React_useState] = React.useState(false);
-  const setIsMobileMenuOpen = React_useState;
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = React.useState(false);
 
   const navItems = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -19,7 +18,6 @@ export function Layout({ children, activeTab, setActiveTab }: LayoutProps) {
     { id: 'finance', label: 'Financeiro', icon: Wallet },
     { id: 'inventory', label: 'Estoque', icon: Package },
     { id: 'contacts', label: 'Contatos', icon: Users },
-    { id: 'settings', label: 'Configurações', icon: Settings },
   ];
 
   return (
